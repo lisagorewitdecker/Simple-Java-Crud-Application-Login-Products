@@ -30,7 +30,7 @@ public class ProductService {
     }
 
     public ProductResponse create(ProductRequest request) {
-        Product product = new Product(request.getName(), request.getPrice());
+        Product product = new Product(validatedName(request), request.getPrice());
         return ProductResponse.fromEntity(repository.save(product));
     }
 
@@ -42,7 +42,7 @@ public class ProductService {
 
     public ProductResponse update(Long id, ProductRequest request) {
         Product existing = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
-        existing.setName(request.getName());
+        existing.setName(validatedName(request));
         existing.setPrice(request.getPrice());
         return ProductResponse.fromEntity(repository.save(existing));
     }
@@ -67,5 +67,13 @@ public class ProductService {
         }
         String nameFilter = (name == null || name.isBlank()) ? null : name.trim();
         return repository.search(nameFilter, minPrice, maxPrice, pageable).map(ProductResponse::fromEntity);
+    }
+
+    private String validatedName(ProductRequest request) {
+        String name = request.getName();
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Product name cannot be blank");
+        }
+        return name.trim();
     }
 }
